@@ -46,7 +46,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;
 }
 .stage.drag{cursor:grabbing}
-.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.world{position:absolute;left:0;top:0;transform-origin:0 0}
 .ph{position:absolute;margin:0;cursor:pointer;user-select:none;-webkit-user-select:none}
 .ph img,.ph video{display:block;object-fit:cover;width:100%;height:auto;background:#f1f2f0;pointer-events:none;-webkit-user-drag:none}
 .ph figcaption{font:500 11px/1.35 var(--f);color:#333;margin-top:4px;letter-spacing:0}
@@ -225,9 +225,9 @@ function rng(seed) {                         // id로 정해지는 난수 (누�
   let h = hash(seed) || 1;
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return (h >>> 0) / 4294967296; };
 }
-function longOf(p) {                         // 긴 변 50~470px: 대부분 중간, 가끔 아주 작거나 아주 큼
-  const u = rng("s" + p.id)();
-  return Math.round(50 + 420 * Math.pow(u, 1.8));
+function longOf(p) {                         // 긴 변 140~320px, 가운데(230 안팎)가 제일 많게
+  const r = rng("s" + p.id), u = (r() + r() + r()) / 3;
+  return Math.round(140 + 180 * u);
 }
 const pwOf = p => p.pw || (p.pw = (p.w || 1) >= (p.h || 1) ? longOf(p) : Math.round(longOf(p) * (p.w / p.h || 1)));
 const imgH = p => Math.round(pwOf(p) * (p.h / p.w || 1));
@@ -261,10 +261,23 @@ function lum(hex) { const n = parseInt(hex.slice(1), 16); const [r, g, b] = [n >
 
 /* ---------- 지도 그리기 ---------- */
 const stage = $("stage"), world = $("world");
+let hiT = 0;
+function sharpen() {                         // 확대해서 미리보기가 모자라면 원본으로 바꿔 끼우기
+  const need = view.k * (devicePixelRatio || 1);
+  for (const img of world.querySelectorAll(".ph img:not([data-hi])")) {
+    const r = img.getBoundingClientRect();
+    if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) continue;
+    if (!img.naturalWidth || img.naturalWidth >= img.width * need * .9) continue;
+    const p = photos.find(q => q.id === img.closest(".ph").dataset.id); if (!p || p.src === p.thumb) continue;
+    img.dataset.hi = 1; const hi = new Image(); hi.onload = () => { img.src = p.src; }; hi.src = p.src;
+  }
+}
+world.addEventListener("load", () => { clearTimeout(hiT); hiT = setTimeout(sharpen, 180); }, true);
 function apply() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
   world.style.setProperty("--ik", 1 / view.k);   // 댓글 핀은 확대해도 같은 크기
   if (openId) requestAnimationFrame(placePop);
+  clearTimeout(hiT); hiT = setTimeout(sharpen, 180);
 }
 function caption(p) {
   return esc(p.note || "");                  // 메모를 쓴 경우에만
@@ -465,11 +478,11 @@ function loadVid(src) {                      // 영상 첫 장면을 캔버스�
   });
 }
 function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
-function thumbOf(img, w = 480) {
-  const s = Math.min(1, w / img.naturalWidth), c = document.createElement("canvas");
+function thumbOf(img, w = 1600) {             // 미리보기: 긴 변 1600px
+  const s = Math.min(1, w / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
   c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return new Promise(ok => c.toBlob(ok, "image/jpeg", .82));
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", .9));
 }
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
