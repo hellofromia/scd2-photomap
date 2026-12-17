@@ -141,7 +141,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   <form class="sheet" id="upForm">
     <h2 id="upH">사진 올리기</h2>
     <label class="drop" id="drop" for="file">사진이나 영상을 끌어다 놓거나 눌러서 고르기<small>여러 개 가능 · 사진 20MB, 영상 50MB까지</small></label>
-    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
+    <input type="file" id="file" accept="image/*,video/*,.mov,.m4v,.mp4,.webm" multiple hidden>
     <div class="picks" id="picks"></div>
     <label for="uName">이름 (선택)</label>
     <input id="uName" maxlength="30" autocomplete="nickname" placeholder="찍은 사람">
@@ -187,8 +187,10 @@ async function rest(path, opt = {}) {
   return t ? JSON.parse(t) : null;      // return=minimal이면 본문이 비어 있음
 }
 const pub = key => `${URL0}/storage/v1/object/public/photos/${key.split("/").map(encodeURIComponent).join("/")}`;
+const MIME = {mov: "video/quicktime", m4v: "video/x-m4v", mp4: "video/mp4", webm: "video/webm", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic"};
 async function putFile(key, blob) {
-  const r = await fetch(`${URL0}/storage/v1/object/photos/${key}`, {method: "POST", headers: H({"content-type": blob.type || "application/octet-stream", "x-upsert": "false", "cache-control": "31536000"}), body: blob});
+  const type = blob.type || MIME[key.split(".").pop().toLowerCase()] || "application/octet-stream";   // .mov는 종류가 비어서 오는 경우가 있음
+  const r = await fetch(`${URL0}/storage/v1/object/photos/${key}`, {method: "POST", headers: H({"content-type": type, "x-upsert": "false", "cache-control": "31536000"}), body: blob});
   if (!r.ok) throw new Error(await r.text() || r.status);
 }
 
@@ -452,7 +454,7 @@ $("bUp").onclick = openUp; $("upX").onclick = closeUp;
 $("infoX").onclick = () => $("info").hidden = true;
 function addFiles(list) {
   for (const f of list) {
-    const vid = f.type.startsWith("video/"), lim = vid ? 50 : 20;
+    const vid = f.type.startsWith("video/") || /\.(mov|m4v|mp4|webm)$/i.test(f.name), lim = vid ? 50 : 20;
     if (!vid && !f.type.startsWith("image/")) continue;
     if (f.size > lim * 1024 * 1024) { $("prog").textContent = `${f.name}은 ${lim}MB가 넘어서 뺐어요.`; continue; }
     picks.push({file: f, url: URL.createObjectURL(f), title: "", vid});
@@ -475,6 +477,7 @@ function loadVid(src) {                      // 영상 첫 장면을 캔버스�
       c.getContext("2d").drawImage(v, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; ok(c);
     };
     v.onerror = no; v.src = src;
+    setTimeout(() => no(new Error("영상 첫 장면을 못 읽음")), 8000);
   });
 }
 function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
@@ -496,7 +499,8 @@ $("upForm").addEventListener("submit", async e => {
   for (const q of picks) {
     $("prog").textContent = `${done + 1} / ${picks.length}장 놓는 중...`;
     try {
-      const img = await (q.vid ? loadVid(q.url) : loadImg(q.url));
+      // 브라우저가 못 여는 영상(예: 크롬에서 일부 아이폰 .mov)도 그대로 올리고, 미리보기 칸만 회색으로
+      const img = await (q.vid ? loadVid(q.url).catch(() => { const c = document.createElement("canvas"); c.width = 1600; c.height = 900; const x = c.getContext("2d"); x.fillStyle = "#d9d9d9"; x.fillRect(0, 0, 1600, 900); c.naturalWidth = 1600; c.naturalHeight = 900; return c; }) : loadImg(q.url));
       const col = readColor(img), w = img.naturalWidth, h = img.naturalHeight;
       const id = uid();
       const color = hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l)));
