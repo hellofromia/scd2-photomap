@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>사회문화적디자인스튜디오(2) Final</title>
+<meta name="claude:search" content="사회문화적디자인스튜디오(2) 수업에서 학우들이 찍은 사진을 올리면 사진의 대표 색에 따라 끝없는 캔버스 위에 자동으로 자리를 잡는 사진 지도. 끌어서 둘러보고 확대하며, 사진을 눌러 원본을 내려받고 댓글을 남긴다. 흰 바탕에 작은 검은 글씨의 머리말과 아래쪽 사진 업로드·코멘트 달기 버튼, 점 격자 캔버스, 사진 색으로 칠해지는 상세 패널.">
+<script src="config.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{color-scheme:light;--g:#111;--gd:#111;--ink:#111;--bg:#fff;--dot:#d9dcd8;
+  --f:"Pretendard","Pretendard Variable",-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--gd);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:fixed;inset:0 0 auto;z-index:20;padding:max(30px,env(safe-area-inset-top)) max(30px,env(safe-area-inset-right)) 0 max(30px,env(safe-area-inset-left));
+  display:grid;grid-template-columns:1fr auto 1fr;align-items:start;pointer-events:none;font:600 18px/1.4 var(--f);color:var(--ink)}
+.top p{margin:0}
+.top .mid{text-align:center}
+@media(max-width:640px){.top{grid-template-columns:1fr auto;gap:12px}}
+.top .rt{justify-self:end;text-align:right;font-size:13px;font-weight:500;line-height:1.4;color:#666;max-width:260px}
+.bot{position:fixed;left:50%;bottom:max(30px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;display:flex;gap:23px;font:600 18px/1.4 var(--f)}
+.bot button{color:var(--ink)}
+.bot button:hover,.bot button[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}
+.n{font-weight:500;color:#666}
+
+</style>
+<header class="top" id="top">
+  <div><p>사회문화적디자인스튜디오(2)</p><p>문상현 교수님</p></div>
+  <p class="mid">Final</p>
+  <span id="count" hidden></span><span id="demoNote" hidden></span>
+</header>
+<nav class="bot" aria-label="사진 올리기와 댓글">
+  <button id="bUp">사진 업로드</button><button id="bCm" aria-pressed="false">코멘트 달기</button>
+</nav>
+
+<style>
+.stage{position:fixed;inset:0;overflow:hidden;touch-action:none;cursor:grab;
+}
+.stage.drag{cursor:grabbing}
+.world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.ph{position:absolute;margin:0;width:200px;cursor:pointer;user-select:none;-webkit-user-select:none}
+.ph img{display:block;width:100%;height:auto;background:#f1f2f0;pointer-events:none;-webkit-user-drag:none}
+.ph figcaption{font:500 11px/1.35 var(--f);color:#333;margin-top:4px;letter-spacing:0}
+.ph:hover img{outline:2px solid #111;outline-offset:0}
+.cmmode .ph{cursor:crosshair}
+.cmmode .ph img{outline:1px dashed #111}
+.ph.new{animation:pop .5s ease-out}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+.zoom{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:15;display:flex;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:50%;background:var(--bg);color:#111;font:500 18px/1 var(--f);box-shadow:0 0 0 1px #bbb}
+@media(max-width:640px){.zoom{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px);flex-direction:column}}
+.hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(30px,env(safe-area-inset-bottom)) + 44px);white-space:nowrap;z-index:15;font:500 13px/1.4 var(--f);color:var(--gd);background:var(--bg);padding:2px 4px}
+.empty{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#666;font:500 15px/1.5 var(--f);z-index:5}
+</style>
+<main class="stage" id="stage" aria-label="사진 지도. 끌어서 움직이고 휠이나 두 손가락으로 확대해요.">
+  <div class="world" id="world"></div>
+</main>
+<p class="empty" id="empty" hidden></p>
+<p class="hint" id="hint" hidden></p>
+<div class="zoom"><button id="bFit" aria-label="전체 보기">◎</button><button id="zOut" aria-label="축소">−</button><button id="zIn" aria-label="확대">+</button></div>
+
+<style>
+.panel{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(440px,100%);overflow-y:auto;overscroll-behavior:contain;
+  background:var(--pc,#eee);color:var(--pt,#111);padding:max(16px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));box-shadow:-1px 0 0 rgba(0,0,0,.08)}
+.panel .x{position:sticky;top:0;float:right;width:44px;height:44px;margin:-6px -8px 0 0;font:400 30px/1 var(--f);color:inherit}
+.panel .big{display:block;width:100%;height:auto;margin:6px 0 14px;background:rgba(0,0,0,.06)}
+.panel h2{font:600 26px/1.15 var(--f);letter-spacing:-.02em;margin:0 0 4px}
+.panel .by{margin:0 0 10px;font-size:14px;opacity:.85}
+.panel .note{margin:0 0 14px;white-space:pre-wrap}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;font-size:15px;border:1.5px solid currentColor;text-decoration:none;color:inherit}
+.btn.fill{background:var(--pt,#111);color:var(--pc,#fff);border-color:var(--pt,#111)}
+.cm h3{font:600 15px/1.3 var(--f);margin:0 0 8px;padding-top:14px;border-top:1.5px solid currentColor}
+.cm ol{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
+.cm li b{font-weight:600;margin-right:6px}
+.cm li time{font-size:12px;opacity:.7}
+.cm li p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cm form{display:flex;flex-direction:column;gap:8px}
+.cm input,.cm textarea{font:16px/1.4 var(--f);color:#111;background:rgba(255,255,255,.88);border:0;border-radius:8px;padding:10px 12px;min-height:44px}
+.cm textarea{min-height:76px;resize:vertical}
+.msg{font-size:13px;opacity:.85;margin:4px 0 0}
+@media(max-width:640px){.panel{top:auto;height:82vh;width:100%;border-radius:16px 16px 0 0;box-shadow:0 -1px 0 rgba(0,0,0,.1)}}
+</style>
+<aside class="panel" id="panel" hidden aria-label="사진 자세히 보기">
+  <button class="x" id="pX" aria-label="닫기">×</button>
+  <img class="big" id="pImg" alt="">
+  <h2 id="pTitle"></h2>
+  <p class="by" id="pBy"></p>
+  <p class="note" id="pNote"></p>
+  <div class="acts">
+    <button class="btn fill" id="pDown">원본 내려받기</button>
+    <button class="btn" id="pLink">링크 복사</button>
+    <button class="btn" id="pGo">지도에서 보기</button>
+  </div>
+  <section class="cm">
+    <h3 id="cHead">댓글</h3>
+    <ol id="cList"></ol>
+    <form id="cForm">
+      <input id="cName" name="name" maxlength="30" placeholder="이름" autocomplete="nickname" required>
+      <textarea id="cBody" name="body" maxlength="500" placeholder="이 사진에 남길 말" required></textarea>
+      <button class="btn fill" type="submit">댓글 남기기</button>
+      <p class="msg" id="cMsg" aria-live="polite"></p>
+    </form>
+  </section>
+</aside>
+
+<style>
+.modal{position:fixed;inset:0;z-index:40;background:rgba(255,255,255,.72);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 14px 24px}
+.sheet{width:min(560px,100%);background:var(--bg);color:var(--ink);border:1.5px solid #111;padding:18px 18px 20px;margin-top:6vh}
+.sheet h2{font:600 18px/25px var(--f);color:#111;margin:0 0 12px}
+.sheet p{margin:0 0 10px}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:140px;border:2px dashed var(--g);color:var(--gd);text-align:center;padding:16px;cursor:pointer;font-weight:600}
+.drop.over{background:#f3f3f3}
+.drop small{font-weight:400;color:#555}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
+.pick img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f1f2f0}
+.pick input{width:100%;margin-top:4px}
+.sheet label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
+.sheet input,.sheet textarea{width:100%;font:16px/1.4 var(--f);border:1.5px solid #ccc;border-radius:8px;padding:9px 11px;min-height:44px;background:#fff;color:#111}
+.sheet textarea{min-height:70px;resize:vertical}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.sheet .btn{color:var(--gd)}
+.sheet .btn.fill{background:#111;border-color:#111;color:#fff}
+.prog{font-size:14px;color:var(--gd);margin-top:10px}
+.info p{font-size:16px}
+.info b{color:var(--gd)}
+</style>
+<div class="modal" id="up" hidden role="dialog" aria-modal="true" aria-labelledby="upH">
+  <form class="sheet" id="upForm">
+    <h2 id="upH">사진 올리기</h2>
+    <p>사진을 고르면 대표 색을 읽어서 지도 위 자리를 정해요. 비슷한 색 사진 옆에 놓여요.</p>
+    <label class="drop" id="drop" for="file">사진을 끌어다 놓거나 눌러서 고르기<small>여러 장 가능 · 한 장 20MB까지</small></label>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <div class="picks" id="picks"></div>
+    <label for="uName">이름</label>
+    <input id="uName" maxlength="30" required autocomplete="nickname" placeholder="찍은 사람">
+    <label for="uNote">메모 (선택)</label>
+    <textarea id="uNote" maxlength="300" placeholder="언제, 어디서, 무엇을"></textarea>
+    <p class="prog" id="prog" aria-live="polite"></p>
+    <div class="row"><button type="button" class="btn" id="upX">닫기</button><button type="submit" class="btn fill" id="upGo">지도에 놓기</button></div>
+  </form>
+</div>
+
+<div class="modal" id="info" hidden role="dialog" aria-modal="true" aria-labelledby="infoH">
+  <div class="sheet info">
+    <h2 id="infoH">정보</h2>
+    <p>나와 학우들이 찍은 사진을 한 장의 큰 지도 위에 모아 두는 곳이에요. 줄을 세우지 않고, <b>사진의 대표 색</b>이 자리를 정해요. 색이 진할수록 바깥쪽, 옅고 회색에 가까울수록 가운데로 가고, 빨강·노랑·초록·파랑이 시계처럼 돌아가며 놓여요.</p>
+    <p><b>둘러보기</b> 끌어서 움직이고, 휠이나 두 손가락으로 확대해요. ◎를 누르면 전체가 보여요.</p>
+    <p><b>내려받기</b> 사진을 누르면 원본을 내려받을 수 있어요.</p>
+    <p><b>댓글</b> '코멘트 달기'를 누르고 사진을 고르면 돼요. 이름만 적으면 누구나 남길 수 있어요.</p>
+    <p><b>사진 업로드</b> 이름을 적고 사진을 고르면 끝. 지우고 싶은 사진은 만든 사람에게 말해 주세요.</p>
+    <div class="row"><button type="button" class="btn fill" id="infoX">닫기</button></div>
+  </div>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const cfg = window.PHOTOMAP_CONFIG || {};
+const URL0 = (cfg.SUPABASE_URL || "").replace(/\/$/, "");
+const KEY = cfg.SUPABASE_ANON_KEY || "";
+const LIVE = !!(URL0 && KEY);
+const PW = 200, CAP = 34, GAP = 22;      // 지도 위 사진 폭, 캡션 높이, 사진 사이 간격
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+let photos = [];           // {id,name,title,note,src,thumb,w,h,color,x,y,created_at,cc}
+const memComments = {};    // 미리보기 모드용
+let view = {x:0, y:0, k:1};
+let openId = null;
+
+/* ---------- Supabase (fetch만 사용) ---------- */
+const H = (extra) => Object.assign({apikey: KEY, Authorization: "Bearer " + KEY}, extra || {});
+async function rest(path, opt = {}) {
+  const r = await fetch(`${URL0}/rest/v1/${path}`, Object.assign({}, opt, {headers: H(opt.headers)}));
+  const t = await r.text();
+  if (!r.ok) throw new Error(t || r.status);
+  return t ? JSON.parse(t) : null;      // return=minimal이면 본문이 비어 있음
+}
+const pub = key => `${URL0}/storage/v1/object/public/photos/${key.split("/").map(encodeURIComponent).join("/")}`;
+async function putFile(key, blob) {
+  const r = await fetch(`${URL0}/storage/v1/object/photos/${key}`, {method: "POST", headers: H({"content-type": blob.type || "application/octet-stream", "x-upsert": "false", "cache-control": "31536000"}), body: blob});
+  if (!r.ok) throw new Error(await r.text() || r.status);
+}
+
+/* ---------- 색 읽기와 자리 정하기 ---------- */
+function rgb2hsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2;
+  if (mx === mn) return [0, 0, l];
+  const d = mx - mn, s = l > .5 ? d / (2 - mx - mn) : d / (mx + mn);
+  let h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function readColor(img) {
+  const c = document.createElement("canvas"); c.width = c.height = 40;
+  const x = c.getContext("2d", {willReadFrequently: true}); x.drawImage(img, 0, 0, 40, 40);
+  const d = x.getImageData(0, 0, 40, 40).data;
+  let hx = 0, hy = 0, ws = 0, ss = 0, ls = 0, n = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const [h, s, l] = rgb2hsl(d[i], d[i+1], d[i+2]);
+    const w = s * (1 - Math.abs(2 * l - 1));       // 선명한 색일수록 무게
+    hx += Math.cos(h * Math.PI / 180) * w; hy += Math.sin(h * Math.PI / 180) * w; ws += w;
+    ss += s; ls += l; n++;
+  }
+  const h = (Math.atan2(hy, hx) * 180 / Math.PI + 360) % 360;
+  const s = ws / n * 2.2, l = ls / n;               // 대략 0~1
+  return {h, s: Math.min(1, s), l};
+}
+const hslHex = (h, s, l) => {
+  const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
+  return "#" + f(0) + f(8) + f(4);
+};
+const boxH = p => PW * (p.h / p.w || 1) + CAP;
+function hits(x, y, hh) {
+  for (const p of photos) {
+    if (x < p.x + PW + GAP && x + PW + GAP > p.x && y < p.y + boxH(p) + GAP && y + hh + GAP > p.y) return true;
+  }
+  return false;
+}
+function placeFor(col, w, h) {
+  const ang = (col.h - 90) * Math.PI / 180;        // 빨강이 위, 시계 방향으로 노랑·초록·파랑
+  const r = 140 + col.s * 800 + (col.l > .7 ? 100 : 0);
+  const tx = Math.cos(ang) * r - PW / 2, ty = Math.sin(ang) * r;
+  const hh = PW * (h / w || 1) + CAP;
+  for (let i = 0; i < 4000; i++) {                  // 비어 있는 자리를 나선으로 찾기
+    const a = i * 2.39996, d = 14 * Math.sqrt(i);
+    const x = Math.round(tx + Math.cos(a) * d), y = Math.round(ty + Math.sin(a) * d);
+    if (!hits(x, y, hh)) return {x, y};
+  }
+  return {x: Math.round(tx), y: Math.round(ty)};
+}
+function lum(hex) { const n = parseInt(hex.slice(1), 16); const [r, g, b] = [n >> 16, n >> 8 & 255, n & 255]; return (0.299 * r + 0.587 * g + 0.114 * b) / 255; }
+
+/* ---------- 지도 그리기 ---------- */
+const stage = $("stage"), world = $("world");
+function apply() {
+  world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+}
+function caption(p) {
+  const d = p.created_at ? new Date(p.created_at) : null;
+  const ds = d ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : "";
+  return `${esc(p.title || "제목 없음")}, ${esc(p.name)}${ds ? ", " + ds : ""}${p.cc ? ` · 댓글 ${p.cc}` : ""}`;
+}
+function figure(p, fresh) {
+  return `<figure class="ph${fresh ? " new" : ""}" id="f-${esc(p.id)}" data-id="${esc(p.id)}" tabindex="0" style="left:${p.x}px;top:${p.y}px">
+    <img src="${esc(p.thumb)}" alt="${esc(p.title || p.name + "의 사진")}" width="${PW}" height="${Math.round(PW * (p.h / p.w || 1))}" loading="lazy" decoding="async">
+    <figcaption>${caption(p)}</figcaption></figure>`;
+}
+function render() {
+  world.innerHTML = photos.map(p => figure(p)).join("");
+  $("count").textContent = `사진 ${photos.length}장`;
+  $("empty").hidden = photos.length > 0;
+}
+function topH() { return $("top").getBoundingClientRect().height; }
+function fit(anim) {
+  const W = innerWidth, Ht = innerHeight, t = topH() + 10;
+  if (!photos.length) { view = {x: W / 2, y: t + (Ht - t) / 2, k: 1}; apply(); return; }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of photos) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + PW); y1 = Math.max(y1, p.y + boxH(p)); }
+  const pad = 60, k = Math.min(1.2, (W - pad * 2) / (x1 - x0), (Ht - t - pad * 2 - 40) / (y1 - y0));
+  view = {k, x: (W - (x1 - x0) * k) / 2 - x0 * k, y: t + pad + ((Ht - t - pad * 2 - 40) - (y1 - y0) * k) / 2 - y0 * k};
+  world.style.transition = anim ? "transform .45s ease" : "";
+  apply();
+  if (anim) setTimeout(() => world.style.transition = "", 480);
+}
+function zoomAt(cx, cy, f) {
+  const k = Math.max(.08, Math.min(4, view.k * f));
+  view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply();
+}
+function centerOn(p) {
+  const W = innerWidth, t = topH(), panelW = innerWidth > 640 ? Math.min(440, W) : 0;
+  const k = Math.max(view.k, .9), ht = innerWidth > 640 ? innerHeight : innerHeight * .18;
+  view = {k, x: (W - panelW) / 2 - (p.x + PW / 2) * k, y: t + (ht - t) / 2 - (p.y + boxH(p) / 2) * k};
+  world.style.transition = "transform .45s ease"; apply(); setTimeout(() => world.style.transition = "", 480);
+}
+
+/* 끌기·확대 */
+const pts = new Map(); let moved = 0, last = null, pinch = null;
+stage.addEventListener("pointerdown", e => {
+  stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pts.size === 1) { moved = 0; last = {x: e.clientX, y: e.clientY}; stage.classList.add("drag"); }
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y)}; }
+});
+stage.addEventListener("pointermove", e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  if (pts.size === 2 && pinch) {
+    const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
+    zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch.d); pinch.d = d; moved = 99; return;
+  }
+  if (pts.size === 1 && last) {
+    const dx = e.clientX - last.x, dy = e.clientY - last.y; moved += Math.abs(dx) + Math.abs(dy);
+    view.x += dx; view.y += dy; last = {x: e.clientX, y: e.clientY}; apply();
+  }
+});
+const end = e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.delete(e.pointerId);
+  if (pts.size < 2) pinch = null;
+  if (pts.size === 0) {
+    stage.classList.remove("drag");
+    if (moved < 6 && e.type === "pointerup") {
+      const f = document.elementFromPoint(e.clientX, e.clientY)?.closest(".ph");
+      if (f) { const wasCm = cmMode; setCm(false); openPhoto(f.dataset.id).then(() => { if (wasCm) { $("cForm").scrollIntoView({block: "center"}); ($("cName").value ? $("cBody") : $("cName")).focus(); } }); }
+    }
+    last = null;
+  } else { const [a] = [...pts.values()]; last = {x: a.x, y: a.y}; }
+};
+stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
+stage.addEventListener("wheel", e => {
+  e.preventDefault();
+  const mouseWheel = e.deltaMode !== 0 || (e.deltaX === 0 && Number.isInteger(e.deltaY) && Math.abs(e.deltaY) >= 50);
+  if (e.ctrlKey) zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .01));        // 트랙패드 핀치
+  else if (mouseWheel) zoomAt(e.clientX, e.clientY, Math.exp(-Math.sign(e.deltaY) * .18)); // 마우스 휠
+  else { view.x -= e.deltaX; view.y -= e.deltaY; apply(); }                        // 트랙패드 두 손가락 이동
+}, {passive: false});
+world.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("ph")) openPhoto(e.target.dataset.id); });
+$("zIn").onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
+$("zOut").onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
+$("bFit").onclick = () => { closePanel(); fit(true); };
+let cmMode = false;
+function setCm(on) {
+  cmMode = on; $("bCm").setAttribute("aria-pressed", on); stage.classList.toggle("cmmode", on);
+}
+$("bCm").onclick = () => {
+  if (!panel.hidden) { $("cName").value ? $("cBody").focus() : $("cName").focus(); $("cForm").scrollIntoView({behavior: "smooth", block: "center"}); return; }
+  setCm(!cmMode);
+};
+
+/* ---------- 상세 패널 ---------- */
+const panel = $("panel");
+async function openPhoto(id) {
+  const p = photos.find(q => q.id === id); if (!p) return;
+  openId = id;
+  const c = p.color || "#eeeeee";
+  panel.style.setProperty("--pc", c);
+  panel.style.setProperty("--pt", lum(c) > .55 ? "#111" : "#fff");
+  $("pImg").src = p.src; $("pImg").alt = p.title || p.name + "의 사진";
+  $("pImg").width = p.w || 800; $("pImg").height = p.h || 800;
+  $("pTitle").textContent = p.title || "제목 없음";
+  const d = p.created_at ? new Date(p.created_at) : null;
+  $("pBy").textContent = `${p.name}${d ? ` · ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일` : ""}`;
+  $("pNote").textContent = p.note || ""; $("pNote").hidden = !p.note;
+  $("cMsg").textContent = "";
+  $("cName").value = store.get("pm-name") || "";
+  panel.hidden = false; panel.scrollTop = 0;
+  if (location.hash !== "#p-" + id) history.replaceState(null, "", "#p-" + id);
+  loadComments(p);
+}
+function closePanel() { panel.hidden = true; openId = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); }
+$("pX").onclick = closePanel;
+$("pGo").onclick = () => { const p = photos.find(q => q.id === openId); if (p) centerOn(p); };
+$("pLink").onclick = async () => {
+  try { await navigator.clipboard.writeText(location.href.split("#")[0] + "#p-" + openId); $("pLink").textContent = "복사했어요"; }
+  catch (e) { $("pLink").textContent = "주소창의 링크를 복사해 주세요"; }
+  setTimeout(() => $("pLink").textContent = "링크 복사", 1800);
+};
+$("pDown").onclick = async () => {
+  const p = photos.find(q => q.id === openId); if (!p) return;
+  const btn = $("pDown"); btn.textContent = "받는 중...";
+  const ext = (p.path || p.src).split("?")[0].split(".").pop().slice(0, 5) || "jpg";
+  const fname = `${p.name}_${p.title || "사진"}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
+  try {
+    const blob = await (await fetch(p.src)).blob();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    btn.textContent = "원본 내려받기";
+  } catch (e) { window.open(p.src, "_blank", "noopener"); btn.textContent = "원본 내려받기"; }
+};
+
+async function loadComments(p) {
+  const list = $("cList"); list.innerHTML = "<li>불러오는 중...</li>";
+  let rows = [];
+  try { rows = LIVE ? await rest(`comments?select=*&photo_id=eq.${encodeURIComponent(p.id)}&order=created_at.asc`) : (memComments[p.id] || []); }
+  catch (e) { list.innerHTML = "<li>댓글을 불러오지 못했어요.</li>"; return; }
+  if (openId !== p.id) return;
+  p.cc = rows.length; refreshCaption(p);
+  $("cHead").textContent = rows.length ? `댓글 ${rows.length}` : "댓글";
+  list.innerHTML = rows.length ? rows.map(r => {
+    const d = new Date(r.created_at);
+    return `<li><b>${esc(r.name)}</b><time>${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</time><p>${esc(r.body)}</p></li>`;
+  }).join("") : "<li>첫 댓글을 남겨 주세요.</li>";
+}
+function refreshCaption(p) { const f = $("f-" + p.id); if (f) f.querySelector("figcaption").innerHTML = caption(p); }
+$("cForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const p = photos.find(q => q.id === openId); if (!p) return;
+  const name = $("cName").value.trim(), body = $("cBody").value.trim();
+  if (!name || !body) return;
+  store.set("pm-name", name);
+  const btn = e.submitter || $("cForm").querySelector("button"); btn.disabled = true;
+  try {
+    const row = {photo_id: p.id, name, body};
+    if (LIVE) await rest("comments", {method: "POST", headers: {"content-type": "application/json", Prefer: "return=minimal"}, body: JSON.stringify(row)});
+    else (memComments[p.id] = memComments[p.id] || []).push(Object.assign({created_at: new Date().toISOString()}, row));
+    $("cBody").value = ""; $("cMsg").textContent = "남겼어요.";
+    loadComments(p);
+  } catch (err) { $("cMsg").textContent = "댓글을 남기지 못했어요. 잠시 뒤에 다시 해 주세요."; }
+  btn.disabled = false;
+});
+
+/* ---------- 올리기 ---------- */
+const up = $("up"); let picks = [];
+function openUp() { up.hidden = false; $("uName").value = $("uName").value || store.get("pm-name") || ""; $("prog").textContent = ""; }
+function closeUp() { up.hidden = true; picks.forEach(q => URL.revokeObjectURL(q.url)); picks = []; $("picks").innerHTML = ""; $("file").value = ""; }
+$("bUp").onclick = openUp; $("upX").onclick = closeUp;
+$("infoX").onclick = () => $("info").hidden = true;
+function addFiles(list) {
+  for (const f of list) {
+    if (!f.type.startsWith("image/")) continue;
+    if (f.size > 20 * 1024 * 1024) { $("prog").textContent = `${f.name}은 20MB가 넘어서 뺐어요.`; continue; }
+    picks.push({file: f, url: URL.createObjectURL(f), title: ""});
+  }
+  $("picks").innerHTML = picks.map((q, i) => `<div class="pick"><img src="${q.url}" alt=""><input data-i="${i}" maxlength="80" placeholder="제목 (선택)" value="${esc(q.title)}" aria-label="${i + 1}번째 사진 제목"></div>`).join("");
+}
+$("file").onchange = e => addFiles(e.target.files);
+$("picks").addEventListener("input", e => { const i = e.target.dataset.i; if (i !== undefined) picks[+i].title = e.target.value; });
+const drop = $("drop");
+["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
+function thumbOf(img, w = 480) {
+  const s = Math.min(1, w / img.naturalWidth), c = document.createElement("canvas");
+  c.width = Math.round(img.naturalWidth * s); c.height = Math.round(img.naturalHeight * s);
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  return new Promise(ok => c.toBlob(ok, "image/jpeg", .82));
+}
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+$("upForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const name = $("uName").value.trim(), note = $("uNote").value.trim();
+  if (!picks.length) { $("prog").textContent = "사진을 먼저 골라 주세요."; return; }
+  if (!name) return;
+  store.set("pm-name", name);
+  const go = $("upGo"); go.disabled = true;
+  let done = 0, last = null;
+  for (const q of picks) {
+    $("prog").textContent = `${done + 1} / ${picks.length}장 놓는 중...`;
+    try {
+      const img = await loadImg(q.url);
+      const col = readColor(img), w = img.naturalWidth, h = img.naturalHeight;
+      const spot = placeFor(col, w, h);
+      const color = hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l)));
+      const tb = await thumbOf(img);
+      const row = {name, title: q.title.trim() || null, note: note || null, w, h, color, x: spot.x, y: spot.y};
+      let p;
+      if (LIVE) {
+        const id = uid(), ym = new Date().toISOString().slice(0, 7);
+        const ext = (q.file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
+        row.path = `${ym}/${id}.${ext}`; row.thumb = `${ym}/${id}-t.jpg`;
+        await putFile(row.path, q.file); await putFile(row.thumb, tb);
+        const [saved] = await rest("photos", {method: "POST", headers: {"content-type": "application/json", Prefer: "return=representation"}, body: JSON.stringify(row)});
+        p = Object.assign(saved, {src: pub(saved.path), thumb: pub(saved.thumb), cc: 0});
+      } else {
+        p = Object.assign(row, {id: uid(), created_at: new Date().toISOString(), src: URL.createObjectURL(q.file), thumb: URL.createObjectURL(tb), path: q.file.name, cc: 0});
+      }
+      photos.push(p); world.insertAdjacentHTML("beforeend", figure(p, true)); last = p; done++;
+    } catch (err) {
+      $("prog").textContent = `${q.file.name}을 올리지 못했어요. (${String(err.message || err).slice(0, 80)})`; go.disabled = false; return;
+    }
+  }
+  $("count").textContent = `사진 ${photos.length}장`; $("empty").hidden = true;
+  go.disabled = false; picks = []; closeUp(); $("uNote").value = "";
+  if (last) { centerOn(last); setTimeout(() => openPhoto(last.id), 300); }
+});
+
+/* ---------- 키보드, 주소 ---------- */
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (cmMode) setCm(false); else if (!up.hidden) closeUp(); else if (!$("info").hidden) $("info").hidden = true; else if (!panel.hidden) closePanel();
+});
+addEventListener("hashchange", () => { const m = location.hash.match(/^#p-([\w-]+)$/); if (m) openPhoto(m[1]); });
+addEventListener("resize", () => { if (!photos.length) fit(); });
+
+/* ---------- 시작 ---------- */
+async function boot() {
+  if (LIVE) {
+    try {
+      const [rows, cs] = await Promise.all([rest("photos?select=*&order=created_at.asc"), rest("comments?select=photo_id")]);
+      const cc = {}; for (const c of cs) cc[c.photo_id] = (cc[c.photo_id] || 0) + 1;
+      photos = rows.map(r => Object.assign(r, {src: pub(r.path), thumb: pub(r.thumb), cc: cc[r.id] || 0}));
+    } catch (e) { console.warn("사진을 불러오지 못했어요", e); }
+  } else {
+    $("demoNote").hidden = false;
+    try {
+      const list = await (await fetch("demo/demo.json")).json();
+      const day = Date.now() - 14 * 864e5;
+      for (const [i, s] of list.entries()) {
+        const img = await loadImg(s.file);
+        const col = readColor(img), spot = placeFor(col, s.w, s.h);
+        photos.push({id: "demo" + i, name: s.name, title: s.title, note: "샘플 이미지예요. 실제 사진이 올라오면 이 자리를 채워요.", src: s.file, thumb: s.file, path: s.file, w: s.w, h: s.h,
+          color: hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l))), x: spot.x, y: spot.y, created_at: new Date(day + i * 864e5).toISOString(), cc: 0});
+      }
+      memComments.demo0 = [{name: "지수", body: "이 빨강 너무 좋다", created_at: new Date(day + 864e5).toISOString()}];
+      photos[0].cc = 1;
+    } catch (e) {}
+  }
+  render(); fit();
+  const m = location.hash.match(/^#p-([\w-]+)$/); if (m) { const p = photos.find(q => q.id === m[1]); if (p) { centerOn(p); openPhoto(p.id); } }
+}
+boot();
+}
+</script>
+</body>
+</html>
