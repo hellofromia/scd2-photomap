@@ -275,6 +275,17 @@ function sharpen() {                         // 확대해서 미리보기가 모
     img.dataset.hi = 1; const hi = new Image(); hi.onload = () => { img.src = p.src; }; hi.src = p.src;
   }
 }
+/* 영상: 마우스를 올리면 소리 켜기, 내리면 끄기 (휴대폰은 눌러서 창이 열려 있는 동안) */
+function setSound(v, on) {
+  if (!v) return;
+  if (on && !(navigator.userActivation?.hasBeenActive ?? true)) return;   // 페이지를 한 번도 안 눌렀으면 브라우저가 소리를 막음
+  v.muted = !on; if (on) v.play().catch(() => { v.muted = true; v.play().catch(() => {}); });
+}
+world.addEventListener("pointerover", e => { if (e.pointerType === "mouse" && !pts.size) setSound(e.target.closest(".ph")?.querySelector("video"), true); });
+world.addEventListener("pointerout", e => {
+  const f = e.target.closest(".ph"); if (!f || f.contains(e.relatedTarget) || f.dataset.id === openId) return;
+  setSound(f.querySelector("video"), false);
+});
 world.addEventListener("load", () => { clearTimeout(hiT); hiT = setTimeout(sharpen, 180); }, true);
 function apply() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
@@ -385,7 +396,8 @@ async function openPhoto(id) {
   const p = photos.find(q => q.id === id); if (!p) return;
   document.querySelectorAll(".ph.on").forEach(x => x.classList.remove("on"));
   $("f-" + id)?.classList.add("on");
-  openId = id;
+  if (openId && openId !== id) setSound($("f-" + openId)?.querySelector("video"), false);
+  openId = id; setSound($("f-" + id)?.querySelector("video"), true);
   $("pMeta").textContent = p.note || "";
   $("cName").value = store.get("pm-name") || "";
   $("cList").innerHTML = "";
@@ -394,6 +406,7 @@ async function openPhoto(id) {
   loadComments(p);
 }
 function closePop() {
+  if (openId) setSound($("f-" + openId)?.querySelector("video"), false);
   pop.hidden = true; openId = null;
   document.querySelectorAll(".ph.on").forEach(x => x.classList.remove("on"));
   if (location.hash) history.replaceState(null, "", location.pathname + location.search);
