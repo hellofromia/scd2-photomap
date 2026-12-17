@@ -38,10 +38,10 @@ create policy "photos insert"   on public.photos   for insert to anon, authentic
 create policy "comments read"   on public.comments for select to anon, authenticated using (true);
 create policy "comments insert" on public.comments for insert to anon, authenticated with check (true);
 
--- 4. 사진 파일 보관함 (공개 읽기, 한 장 20MB까지, 이미지 파일만)
+-- 4. 사진·영상 파일 보관함 (공개 읽기, 한 개 50MB까지, 이미지와 영상)
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
-values ('photos', 'photos', true, 20971520,
-        array['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif'])
+values ('photos', 'photos', true, 52428800,
+        array['image/jpeg','image/png','image/webp','image/gif','image/heic','image/heif','video/mp4','video/quicktime','video/webm','video/x-m4v'])
 on conflict (id) do update set public = true,
   file_size_limit = excluded.file_size_limit,
   allowed_mime_types = excluded.allowed_mime_types;

@@ -38,8 +38,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
   <p class="mid">Final</p>
   <span id="count" hidden></span><span id="demoNote" hidden></span>
 </header>
-<nav class="bot" aria-label="사진 올리기와 댓글">
-  <button id="bUp">사진 업로드</button><button id="bCm" aria-pressed="false">코멘트 달기</button>
+<nav class="bot" aria-label="사진 올리기">
+  <button id="bUp">사진 업로드</button>
 </nav>
 
 <style>
@@ -47,12 +47,10 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 }
 .stage.drag{cursor:grabbing}
 .world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-.ph{position:absolute;margin:0;width:200px;cursor:pointer;user-select:none;-webkit-user-select:none}
-.ph img{display:block;width:100%;height:auto;background:#f1f2f0;pointer-events:none;-webkit-user-drag:none}
+.ph{position:absolute;margin:0;cursor:pointer;user-select:none;-webkit-user-select:none}
+.ph img,.ph video{display:block;object-fit:cover;width:100%;height:auto;background:#f1f2f0;pointer-events:none;-webkit-user-drag:none}
 .ph figcaption{font:500 11px/1.35 var(--f);color:#333;margin-top:4px;letter-spacing:0}
 .ph:hover img{outline:2px solid #111;outline-offset:0}
-.cmmode .ph{cursor:crosshair}
-.cmmode .ph img{outline:1px dashed #111}
 .ph.new{animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
 .zoom{opacity:0;pointer-events:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:15;display:flex;gap:6px}
@@ -69,49 +67,52 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div class="zoom" aria-hidden="true"><button id="bFit" aria-label="전체 보기">◎</button><button id="zOut" aria-label="축소">−</button><button id="zIn" aria-label="확대">+</button></div>
 
 <style>
-.panel{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(440px,100%);overflow-y:auto;overscroll-behavior:contain;
-  background:var(--pc,#eee);color:var(--pt,#111);padding:max(16px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));box-shadow:-1px 0 0 rgba(0,0,0,.08)}
-.panel .x{position:sticky;top:0;float:right;width:44px;height:44px;margin:-6px -8px 0 0;font:400 30px/1 var(--f);color:inherit}
-.panel .big{display:block;width:100%;height:auto;margin:6px 0 14px;background:rgba(0,0,0,.06)}
-.panel h2{font:600 26px/1.15 var(--f);letter-spacing:-.02em;margin:0 0 4px}
-.panel .by{margin:0 0 10px;font-size:14px;opacity:.85}
-.panel .note{margin:0 0 14px;white-space:pre-wrap}
-.acts{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
-.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;font-weight:600;font-size:15px;border:1.5px solid currentColor;text-decoration:none;color:inherit}
-.btn.fill{background:var(--pt,#111);color:var(--pc,#fff);border-color:var(--pt,#111)}
-.cm h3{font:600 15px/1.3 var(--f);margin:0 0 8px;padding-top:14px;border-top:1.5px solid currentColor}
-.cm ol{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
-.cm li b{font-weight:600;margin-right:6px}
-.cm li time{font-size:12px;opacity:.7}
-.cm li p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
-.cm form{display:flex;flex-direction:column;gap:8px}
-.cm input,.cm textarea{font:16px/1.4 var(--f);color:#111;background:rgba(255,255,255,.88);border:0;border-radius:8px;padding:10px 12px;min-height:44px}
-.cm textarea{min-height:76px;resize:vertical}
-.msg{font-size:13px;opacity:.85;margin:4px 0 0}
-@media(max-width:640px){.panel{top:auto;height:82vh;width:100%;border-radius:16px 16px 0 0;box-shadow:0 -1px 0 rgba(0,0,0,.1)}}
+.pop{position:fixed;z-index:30;width:300px;max-height:min(460px,calc(100vh - 32px));display:flex;flex-direction:column;background:#fff;color:#111;border-radius:12px;
+  box-shadow:0 0 .5px rgba(0,0,0,.3),0 5px 20px rgba(0,0,0,.14);font:13px/1.45 var(--f)}
+.pop[hidden]{display:none}
+.pop .hd{display:flex;align-items:center;gap:2px;padding:6px 6px 6px 12px;border-bottom:1px solid #eee}
+.pop .hd .sp{flex:1;font-weight:600;font-size:12px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ic{width:32px;height:32px;border-radius:6px;display:grid;place-items:center;color:#333}
+.ic:hover{background:#f0f0f0}
+.ic svg{width:16px;height:16px}
+.pop .body{overflow-y:auto;padding:4px 0}
+.pop .meta{margin:0;padding:8px 12px 2px;color:#555;white-space:pre-wrap;overflow-wrap:anywhere}
+.pop .meta:empty{display:none}
+.pop ol{list-style:none;margin:0;padding:0}
+.pop li{display:grid;grid-template-columns:24px 1fr;gap:2px 8px;padding:10px 12px}
+.pop li + li{border-top:1px solid #f2f2f2}
+.av{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;color:#fff;font:600 11px/1 var(--f);grid-row:span 2}
+.pop li .who{display:flex;gap:6px;align-items:baseline;min-width:0}
+.pop li b{font-weight:600}
+.pop li time{color:#999;font-size:12px}
+.pop li p{margin:0;grid-column:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.pop form{border-top:1px solid #eee;padding:8px;display:flex;flex-direction:column;gap:6px}
+.pop input,.pop textarea{font:16px/1.35 var(--f);color:#111;border:0;outline:0;background:transparent;resize:none;width:100%;padding:0}
+.pop .nm{font-size:13px;padding:2px 4px}
+.pop .cin{display:flex;align-items:flex-end;gap:6px;border:1px solid #e3e3e3;border-radius:8px;padding:6px 6px 6px 10px}
+.pop .cin:focus-within{border-color:#0d99ff;box-shadow:0 0 0 1px #0d99ff}
+.pop textarea{font-size:13px;min-height:20px;max-height:120px;align-self:center}
+.send{flex:none;width:28px;height:28px;border-radius:50%;background:#0d99ff;color:#fff;display:grid;place-items:center}
+.send:disabled{background:#d6d6d6}
+.send svg{width:14px;height:14px}
+.pin{position:absolute;right:-10px;top:-12px;transform:scale(var(--ik,1));transform-origin:0 100%;width:30px;height:30px;padding:3px;background:#fff;border-radius:50% 50% 50% 0;box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+.pin .av{width:24px;height:24px}
+.pin i{position:absolute;right:-6px;top:-6px;min-width:16px;height:16px;border-radius:8px;background:#111;color:#fff;font:600 10px/16px var(--f);font-style:normal;text-align:center;padding:0 4px}
+.ph.on img,.ph.on video{outline:2px solid #0d99ff}
+@media(max-width:640px){.pop{left:8px!important;right:8px;top:auto!important;bottom:8px;width:auto;max-height:60vh}}
 </style>
-<aside class="panel" id="panel" hidden aria-label="사진 자세히 보기">
-  <button class="x" id="pX" aria-label="닫기">×</button>
-  <img class="big" id="pImg" alt="">
-  <h2 id="pTitle"></h2>
-  <p class="by" id="pBy"></p>
-  <p class="note" id="pNote"></p>
-  <div class="acts">
-    <button class="btn fill" id="pDown">원본 내려받기</button>
-    <button class="btn" id="pLink">링크 복사</button>
-    <button class="btn" id="pGo">지도에서 보기</button>
+<div class="pop" id="pop" hidden role="dialog" aria-label="사진 댓글">
+  <div class="hd"><span class="sp" id="pHead"></span>
+    <button class="ic" id="pDown" aria-label="원본 저장" title="원본 저장"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M3 13.5h10"/></svg></button>
+    <button class="ic" id="pX" aria-label="닫기" title="닫기"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 4l8 8M12 4l-8 8"/></svg></button>
   </div>
-  <section class="cm">
-    <h3 id="cHead">댓글</h3>
-    <ol id="cList"></ol>
-    <form id="cForm">
-      <input id="cName" name="name" maxlength="30" placeholder="이름" autocomplete="nickname" required>
-      <textarea id="cBody" name="body" maxlength="500" placeholder="이 사진에 남길 말" required></textarea>
-      <button class="btn fill" type="submit">댓글 남기기</button>
-      <p class="msg" id="cMsg" aria-live="polite"></p>
-    </form>
-  </section>
-</aside>
+  <div class="body"><p class="meta" id="pMeta"></p><ol id="cList"></ol></div>
+  <form id="cForm">
+    <input class="nm" id="cName" maxlength="30" placeholder="이름 (선택)" autocomplete="nickname" aria-label="이름">
+    <div class="cin"><textarea id="cBody" rows="1" maxlength="500" placeholder="댓글 달기" aria-label="댓글"></textarea>
+      <button class="send" type="submit" aria-label="보내기" disabled><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></button></div>
+  </form>
+</div>
 
 <style>
 .modal{position:fixed;inset:0;z-index:40;background:rgba(255,255,255,.72);backdrop-filter:blur(3px);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:max(16px,env(safe-area-inset-top)) 14px 24px}
@@ -122,7 +123,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .drop.over{background:#f3f3f3}
 .drop small{font-weight:400;color:#555}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
-.pick img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f1f2f0}
+.pick img,.pick video{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#f1f2f0}
 .pick input{width:100%;margin-top:4px}
 .sheet label{display:block;font-size:14px;font-weight:600;margin:10px 0 4px}
 .sheet input,.sheet textarea{width:100%;font:16px/1.4 var(--f);border:1.5px solid #ccc;border-radius:8px;padding:9px 11px;min-height:44px;background:#fff;color:#111}
@@ -137,13 +138,11 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div class="modal" id="up" hidden role="dialog" aria-modal="true" aria-labelledby="upH">
   <form class="sheet" id="upForm">
     <h2 id="upH">사진 올리기</h2>
-    <label class="drop" id="drop" for="file">사진을 끌어다 놓거나 눌러서 고르기<small>여러 장 가능 · 한 장 20MB까지</small></label>
-    <input type="file" id="file" accept="image/*" multiple hidden>
+    <label class="drop" id="drop" for="file">사진이나 영상을 끌어다 놓거나 눌러서 고르기<small>여러 개 가능 · 사진 20MB, 영상 50MB까지</small></label>
+    <input type="file" id="file" accept="image/*,video/*" multiple hidden>
     <div class="picks" id="picks"></div>
     <label for="uName">이름 (선택)</label>
     <input id="uName" maxlength="30" autocomplete="nickname" placeholder="찍은 사람">
-    <label for="uNote">메모 (선택)</label>
-    <textarea id="uNote" maxlength="300" placeholder="언제, 어디서, 무엇을"></textarea>
     <p class="prog" id="prog" aria-live="polite"></p>
     <div class="row"><button type="button" class="btn" id="upX">닫기</button><button type="submit" class="btn fill" id="upGo">업로드</button></div>
   </form>
@@ -168,7 +167,7 @@ const cfg = window.PHOTOMAP_CONFIG || {};
 const URL0 = (cfg.SUPABASE_URL || "").replace(/\/$/, "");
 const KEY = cfg.SUPABASE_ANON_KEY || "";
 const LIVE = !!(URL0 && KEY);
-const PW = 200, CAP = 34, GAP = 22;      // 지도 위 사진 폭, 캡션 높이, 사진 사이 간격
+const BASE = 160, CAP = 30, GAP = 56;    // 가장 작은 사진 폭(최대 2배까지), 캡션 높이, 사진 사이 간격
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
@@ -219,22 +218,28 @@ const hslHex = (h, s, l) => {
   const a = s * Math.min(l, 1 - l), f = n => { const k = (n + h / 30) % 12; return Math.round(255 * (l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)))).toString(16).padStart(2, "0"); };
   return "#" + f(0) + f(8) + f(4);
 };
-const boxH = p => PW * (p.h / p.w || 1) + CAP;
-function hits(x, y, hh) {
+function scaleOf(id) {                       // 사진마다 1~2배 크기 (id로 정해져서 늘 같음)
+  let h = 2166136261; for (const c of String(id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return 1 + (h >>> 0) % 1001 / 1000;
+}
+const pwOf = p => p.pw || (p.pw = Math.round(BASE * scaleOf(p.id)));
+const boxH = p => pwOf(p) * (p.h / p.w || 1) + CAP;
+function hits(x, y, pw, hh) {
   for (const p of photos) {
-    if (x < p.x + PW + GAP && x + PW + GAP > p.x && y < p.y + boxH(p) + GAP && y + hh + GAP > p.y) return true;
+    if (x < p.x + pwOf(p) + GAP && x + pw + GAP > p.x && y < p.y + boxH(p) + GAP && y + hh + GAP > p.y) return true;
   }
   return false;
 }
-function placeFor(col, w, h) {
+function placeFor(col, w, h, pw) {
   const ang = (col.h - 90) * Math.PI / 180;        // 빨강이 위, 시계 방향으로 노랑·초록·파랑
-  const r = 140 + col.s * 800 + (col.l > .7 ? 100 : 0);
-  const tx = Math.cos(ang) * r - PW / 2, ty = Math.sin(ang) * r;
-  const hh = PW * (h / w || 1) + CAP;
-  for (let i = 0; i < 4000; i++) {                  // 비어 있는 자리를 나선으로 찾기
-    const a = i * 2.39996, d = 14 * Math.sqrt(i);
+  const r = 200 + col.s * 1100 + (col.l > .7 ? 140 : 0);
+  const ja = Math.random() * Math.PI * 2, jd = Math.random() * 320;   // 같은 색이어도 흩어지게
+  const tx = Math.cos(ang) * r + Math.cos(ja) * jd - pw / 2, ty = Math.sin(ang) * r + Math.sin(ja) * jd;
+  const hh = pw * (h / w || 1) + CAP;
+  for (let i = 0; i < 5000; i++) {                  // 비어 있는 자리를 나선으로 찾기
+    const a = i * 2.39996, d = 20 * Math.sqrt(i);
     const x = Math.round(tx + Math.cos(a) * d), y = Math.round(ty + Math.sin(a) * d);
-    if (!hits(x, y, hh)) return {x, y};
+    if (!hits(x, y, pw, hh)) return {x, y};
   }
   return {x: Math.round(tx), y: Math.round(ty)};
 }
@@ -244,16 +249,22 @@ function lum(hex) { const n = parseInt(hex.slice(1), 16); const [r, g, b] = [n >
 const stage = $("stage"), world = $("world");
 function apply() {
   world.style.transform = `translate(${view.x}px,${view.y}px) scale(${view.k})`;
+  world.style.setProperty("--ik", 1 / view.k);   // 댓글 핀은 확대해도 같은 크기
+  if (openId) requestAnimationFrame(placePop);
 }
 function caption(p) {
-  const d = p.created_at ? new Date(p.created_at) : null;
-  const ds = d ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : "";
-  return `${esc(p.title || "제목 없음")}${p.name?.trim() ? ", " + esc(p.name) : ""}${ds ? ", " + ds : ""}${p.cc ? ` · 댓글 ${p.cc}` : ""}`;
+  return esc(p.note || "");                  // 메모를 쓴 경우에만
 }
+const avColor = n => `hsl(${[...String(n || "?")].reduce((a, c) => a + c.charCodeAt(0), 0) * 47 % 360} 55% 48%)`;
+const avatar = n => `<span class="av" style="background:${avColor((n || "").trim())}">${esc(((n || "").trim()[0] || "·").toUpperCase())}</span>`;
+function pinHTML(p) { return p.cc ? `<span class="pin">${avatar(p.last)}${p.cc > 1 ? `<i>${p.cc}</i>` : ""}</span>` : ""; }
+const isVid = p => /\.(mp4|m4v|mov|webm|ogv)$/i.test((p.path || "").split("?")[0]);
 function figure(p, fresh) {
-  return `<figure class="ph${fresh ? " new" : ""}" id="f-${esc(p.id)}" data-id="${esc(p.id)}" tabindex="0" style="left:${p.x}px;top:${p.y}px">
-    <img src="${esc(p.thumb)}" alt="${esc(p.title || "사진")}" width="${PW}" height="${Math.round(PW * (p.h / p.w || 1))}" loading="lazy" decoding="async">
-    <figcaption>${caption(p)}</figcaption></figure>`;
+  const pw = pwOf(p);
+  return `<figure class="ph${fresh ? " new" : ""}" id="f-${esc(p.id)}" data-id="${esc(p.id)}" tabindex="0" style="left:${p.x}px;top:${p.y}px;width:${pw}px">
+    ${isVid(p) ? `<video src="${esc(p.src)}" poster="${esc(p.thumb)}" width="${pw}" height="${Math.round(pw * (p.h / p.w || 1))}" muted autoplay loop playsinline preload="auto" aria-label="${esc(p.note || "영상")}"></video>`
+      : `<img src="${esc(p.thumb)}" alt="${esc(p.note || p.title || "사진")}" width="${pw}" height="${Math.round(pw * (p.h / p.w || 1))}" loading="lazy" decoding="async">`}
+    ${p.note ? `<figcaption>${caption(p)}</figcaption>` : ""}${pinHTML(p)}</figure>`;
 }
 function render() {
   world.innerHTML = photos.map(p => figure(p)).join("");
@@ -265,7 +276,7 @@ function fit(anim) {
   const W = innerWidth, Ht = innerHeight, t = topH() + 10;
   if (!photos.length) { view = {x: W / 2, y: t + (Ht - t) / 2, k: 1}; apply(); return; }
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
-  for (const p of photos) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + PW); y1 = Math.max(y1, p.y + boxH(p)); }
+  for (const p of photos) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x + pwOf(p)); y1 = Math.max(y1, p.y + boxH(p)); }
   const pad = 60, k = Math.min(1.2, (W - pad * 2) / (x1 - x0), (Ht - t - pad * 2 - 40) / (y1 - y0));
   view = {k, x: (W - (x1 - x0) * k) / 2 - x0 * k, y: t + pad + ((Ht - t - pad * 2 - 40) - (y1 - y0) * k) / 2 - y0 * k};
   world.style.transition = anim ? "transform .45s ease" : "";
@@ -277,9 +288,9 @@ function zoomAt(cx, cy, f) {
   view.x = cx - (cx - view.x) * k / view.k; view.y = cy - (cy - view.y) * k / view.k; view.k = k; apply();
 }
 function centerOn(p) {
-  const W = innerWidth, t = topH(), panelW = innerWidth > 640 ? Math.min(440, W) : 0;
+  const W = innerWidth, t = topH(), panelW = innerWidth > 640 ? 320 : 0;
   const k = Math.max(view.k, .9), ht = innerWidth > 640 ? innerHeight : innerHeight * .18;
-  view = {k, x: (W - panelW) / 2 - (p.x + PW / 2) * k, y: t + (ht - t) / 2 - (p.y + boxH(p) / 2) * k};
+  view = {k, x: (W - panelW) / 2 - (p.x + pwOf(p) / 2) * k, y: t + (ht - t) / 2 - (p.y + boxH(p) / 2) * k};
   world.style.transition = "transform .45s ease"; apply(); setTimeout(() => world.style.transition = "", 480);
 }
 
@@ -310,12 +321,12 @@ const end = e => {
     stage.classList.remove("drag");
     if (moved < 6 && e.type === "pointerup") {
       const f = document.elementFromPoint(e.clientX, e.clientY)?.closest(".ph");
-      if (f) { const wasCm = cmMode; setCm(false); openPhoto(f.dataset.id).then(() => { if (wasCm) { $("cForm").scrollIntoView({block: "center"}); ($("cName").value ? $("cBody") : $("cName")).focus(); } }); }
+      if (f) openPhoto(f.dataset.id); else closePop();
     }
     last = null;
   } else { const [a] = [...pts.values()]; last = {x: a.x, y: a.y}; }
 };
-stage.addEventListener("dblclick", e => { if (!e.target.closest(".ph")) { closePanel(); fit(true); } });
+stage.addEventListener("dblclick", e => { if (!e.target.closest(".ph")) { closePop(); fit(true); } });
 stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
 stage.addEventListener("wheel", e => {
   e.preventDefault();
@@ -327,86 +338,84 @@ stage.addEventListener("wheel", e => {
 world.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.classList.contains("ph")) openPhoto(e.target.dataset.id); });
 $("zIn").onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
 $("zOut").onclick = () => zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
-$("bFit").onclick = () => { closePanel(); fit(true); };
-let cmMode = false;
-function setCm(on) {
-  cmMode = on; $("bCm").setAttribute("aria-pressed", on); stage.classList.toggle("cmmode", on);
-}
-$("bCm").onclick = () => {
-  if (!panel.hidden) { $("cName").value ? $("cBody").focus() : $("cName").focus(); $("cForm").scrollIntoView({behavior: "smooth", block: "center"}); return; }
-  setCm(!cmMode);
-};
+$("bFit").onclick = () => { closePop(); fit(true); };
 
-/* ---------- 상세 패널 ---------- */
-const panel = $("panel");
+/* ---------- 댓글 창 (피그마 댓글처럼) ---------- */
+const pop = $("pop");
+function placePop() {
+  if (!openId || pop.hidden || innerWidth <= 640) return;
+  const f = $("f-" + openId); if (!f) return;
+  const r = f.getBoundingClientRect(), W = 300, H = pop.offsetHeight, m = 12;
+  let x = r.right + m; if (x + W > innerWidth - 8) x = Math.max(8, r.left - W - m);
+  const y = Math.min(Math.max(r.top, topH() + 8), innerHeight - H - 8);
+  pop.style.left = x + "px"; pop.style.top = Math.max(8, y) + "px";
+}
 async function openPhoto(id) {
   const p = photos.find(q => q.id === id); if (!p) return;
+  document.querySelectorAll(".ph.on").forEach(x => x.classList.remove("on"));
+  $("f-" + id)?.classList.add("on");
   openId = id;
-  const c = p.color || "#eeeeee";
-  panel.style.setProperty("--pc", c);
-  panel.style.setProperty("--pt", lum(c) > .55 ? "#111" : "#fff");
-  $("pImg").src = p.src; $("pImg").alt = p.title || "사진";
-  $("pImg").width = p.w || 800; $("pImg").height = p.h || 800;
-  $("pTitle").textContent = p.title || "제목 없음";
   const d = p.created_at ? new Date(p.created_at) : null;
-  $("pBy").textContent = `${(p.name || "").trim()}${d ? `${(p.name || "").trim() ? " · " : ""}${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일` : ""}`;
-  $("pNote").textContent = p.note || ""; $("pNote").hidden = !p.note;
-  $("cMsg").textContent = "";
+  $("pHead").textContent = [(p.name || "").trim(), d ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : ""].filter(Boolean).join(" · ");
+  $("pMeta").textContent = p.note || "";
   $("cName").value = store.get("pm-name") || "";
-  panel.hidden = false; panel.scrollTop = 0;
+  $("cList").innerHTML = "";
+  pop.hidden = false; placePop();
   if (location.hash !== "#p-" + id) history.replaceState(null, "", "#p-" + id);
   loadComments(p);
 }
-function closePanel() { panel.hidden = true; openId = null; if (location.hash) history.replaceState(null, "", location.pathname + location.search); }
-$("pX").onclick = closePanel;
-$("pGo").onclick = () => { const p = photos.find(q => q.id === openId); if (p) centerOn(p); };
-$("pLink").onclick = async () => {
-  try { await navigator.clipboard.writeText(location.href.split("#")[0] + "#p-" + openId); $("pLink").textContent = "복사했어요"; }
-  catch (e) { $("pLink").textContent = "주소창의 링크를 복사해 주세요"; }
-  setTimeout(() => $("pLink").textContent = "링크 복사", 1800);
-};
+function closePop() {
+  pop.hidden = true; openId = null;
+  document.querySelectorAll(".ph.on").forEach(x => x.classList.remove("on"));
+  if (location.hash) history.replaceState(null, "", location.pathname + location.search);
+}
+$("pX").onclick = closePop;
 $("pDown").onclick = async () => {
   const p = photos.find(q => q.id === openId); if (!p) return;
-  const btn = $("pDown"); btn.textContent = "받는 중...";
   const ext = (p.path || p.src).split("?")[0].split(".").pop().slice(0, 5) || "jpg";
-  const fname = `${[(p.name || "").trim(), p.title || "사진"].filter(Boolean).join("_")}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
+  const d = p.created_at ? new Date(p.created_at) : new Date();
+  const ds = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+  const fname = `${[(p.name || "").trim(), ds].filter(Boolean).join("_")}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
   try {
     const blob = await (await fetch(p.src)).blob();
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    btn.textContent = "원본 내려받기";
-  } catch (e) { window.open(p.src, "_blank", "noopener"); btn.textContent = "원본 내려받기"; }
+  } catch (e) { window.open(p.src, "_blank", "noopener"); }
 };
+$("cBody").addEventListener("input", e => {
+  const t = e.target; t.style.height = "auto"; t.style.height = Math.min(120, t.scrollHeight) + "px";
+  pop.querySelector(".send").disabled = !t.value.trim();
+});
+$("cBody").addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("cForm").requestSubmit(); } });
 
 async function loadComments(p) {
-  const list = $("cList"); list.innerHTML = "<li>불러오는 중...</li>";
   let rows = [];
   try { rows = LIVE ? await rest(`comments?select=*&photo_id=eq.${encodeURIComponent(p.id)}&order=created_at.asc`) : (memComments[p.id] || []); }
-  catch (e) { list.innerHTML = "<li>댓글을 불러오지 못했어요.</li>"; return; }
+  catch (e) { return; }
   if (openId !== p.id) return;
-  p.cc = rows.length; refreshCaption(p);
-  $("cHead").textContent = rows.length ? `댓글 ${rows.length}` : "댓글";
-  list.innerHTML = rows.length ? rows.map(r => {
-    const d = new Date(r.created_at);
-    return `<li><b>${esc(r.name)}</b><time>${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</time><p>${esc(r.body)}</p></li>`;
-  }).join("") : "<li>첫 댓글을 남겨 주세요.</li>";
+  p.cc = rows.length; p.last = rows.length ? rows[rows.length - 1].name : ""; refreshCaption(p);
+  $("cList").innerHTML = rows.map(r => {
+    const d = new Date(r.created_at), nm = (r.name || "").trim();
+    return `<li>${avatar(nm)}<span class="who">${nm ? `<b>${esc(nm)}</b>` : ""}<time>${d.getMonth() + 1}.${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}</time></span><p>${esc(r.body)}</p></li>`;
+  }).join("");
+  const b = pop.querySelector(".body"); b.scrollTop = b.scrollHeight;
+  placePop();
 }
-function refreshCaption(p) { const f = $("f-" + p.id); if (f) f.querySelector("figcaption").innerHTML = caption(p); }
+function refreshCaption(p) { const f = $("f-" + p.id); if (!f) return; f.querySelector(".pin")?.remove(); f.insertAdjacentHTML("beforeend", pinHTML(p)); }
 $("cForm").addEventListener("submit", async e => {
   e.preventDefault();
   const p = photos.find(q => q.id === openId); if (!p) return;
   const name = $("cName").value.trim(), body = $("cBody").value.trim();
-  if (!name || !body) return;
-  store.set("pm-name", name);
-  const btn = e.submitter || $("cForm").querySelector("button"); btn.disabled = true;
+  if (!body) return;
+  if (name) store.set("pm-name", name);
+  const btn = pop.querySelector(".send"); btn.disabled = true;
   try {
-    const row = {photo_id: p.id, name, body};
+    const row = {photo_id: p.id, name: name || " ", body};
     if (LIVE) await rest("comments", {method: "POST", headers: {"content-type": "application/json", Prefer: "return=minimal"}, body: JSON.stringify(row)});
     else (memComments[p.id] = memComments[p.id] || []).push(Object.assign({created_at: new Date().toISOString()}, row));
-    $("cBody").value = ""; $("cMsg").textContent = "남겼어요.";
+    $("cBody").value = ""; $("cBody").style.height = "auto";
     loadComments(p);
-  } catch (err) { $("cMsg").textContent = "댓글을 남기지 못했어요. 잠시 뒤에 다시 해 주세요."; }
-  btn.disabled = false;
+  } catch (err) { btn.disabled = false; }
 });
 
 /* ---------- 올리기 ---------- */
@@ -417,11 +426,12 @@ $("bUp").onclick = openUp; $("upX").onclick = closeUp;
 $("infoX").onclick = () => $("info").hidden = true;
 function addFiles(list) {
   for (const f of list) {
-    if (!f.type.startsWith("image/")) continue;
-    if (f.size > 20 * 1024 * 1024) { $("prog").textContent = `${f.name}은 20MB가 넘어서 뺐어요.`; continue; }
-    picks.push({file: f, url: URL.createObjectURL(f), title: ""});
+    const vid = f.type.startsWith("video/"), lim = vid ? 50 : 20;
+    if (!vid && !f.type.startsWith("image/")) continue;
+    if (f.size > lim * 1024 * 1024) { $("prog").textContent = `${f.name}은 ${lim}MB가 넘어서 뺐어요.`; continue; }
+    picks.push({file: f, url: URL.createObjectURL(f), title: "", vid});
   }
-  $("picks").innerHTML = picks.map((q, i) => `<div class="pick"><img src="${q.url}" alt=""><input data-i="${i}" maxlength="80" placeholder="제목 (선택)" value="${esc(q.title)}" aria-label="${i + 1}번째 사진 제목"></div>`).join("");
+  $("picks").innerHTML = picks.map((q, i) => `<div class="pick">${q.vid ? `<video src="${q.url}" muted autoplay loop playsinline></video>` : `<img src="${q.url}" alt="">`}<input data-i="${i}" maxlength="300" placeholder="메모 (선택)" value="${esc(q.title)}" aria-label="${i + 1}번째 사진 메모"></div>`).join("");
 }
 $("file").onchange = e => addFiles(e.target.files);
 $("picks").addEventListener("input", e => { const i = e.target.dataset.i; if (i !== undefined) picks[+i].title = e.target.value; });
@@ -430,6 +440,17 @@ const drop = $("drop");
 ["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("over"); }));
 drop.addEventListener("drop", e => addFiles(e.dataTransfer.files));
 
+function loadVid(src) {                      // 영상 첫 장면을 캔버스로 (색 읽기와 미리보기용)
+  return new Promise((ok, no) => {
+    const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto";
+    v.onloadeddata = () => { v.currentTime = Math.min(.5, (v.duration || 1) / 3); };
+    v.onseeked = () => {
+      const c = document.createElement("canvas"); c.width = v.videoWidth; c.height = v.videoHeight;
+      c.getContext("2d").drawImage(v, 0, 0); c.naturalWidth = c.width; c.naturalHeight = c.height; ok(c);
+    };
+    v.onerror = no; v.src = src;
+  });
+}
 function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; }); }
 function thumbOf(img, w = 480) {
   const s = Math.min(1, w / img.naturalWidth), c = document.createElement("canvas");
@@ -441,7 +462,7 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 
 $("upForm").addEventListener("submit", async e => {
   e.preventDefault();
-  const name = $("uName").value.trim(), note = $("uNote").value.trim();
+  const name = $("uName").value.trim();
   if (!picks.length) { $("prog").textContent = "사진을 먼저 골라 주세요."; return; }
   if (name) store.set("pm-name", name);
   const go = $("upGo"); go.disabled = true;
@@ -449,22 +470,22 @@ $("upForm").addEventListener("submit", async e => {
   for (const q of picks) {
     $("prog").textContent = `${done + 1} / ${picks.length}장 놓는 중...`;
     try {
-      const img = await loadImg(q.url);
+      const img = await (q.vid ? loadVid(q.url) : loadImg(q.url));
       const col = readColor(img), w = img.naturalWidth, h = img.naturalHeight;
-      const spot = placeFor(col, w, h);
+      const id = uid(), pw = Math.round(BASE * scaleOf(id)), spot = placeFor(col, w, h, pw);
       const color = hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l)));
       const tb = await thumbOf(img);
-      const row = {name: name || " ", title: q.title.trim() || null, note: note || null, w, h, color, x: spot.x, y: spot.y};
+      const row = {id, name: name || " ", title: null, note: q.title.trim() || null, w, h, color, x: spot.x, y: spot.y};
       let p;
       if (LIVE) {
-        const id = uid(), ym = new Date().toISOString().slice(0, 7);
+        const ym = new Date().toISOString().slice(0, 7);
         const ext = (q.file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 5) || "jpg";
         row.path = `${ym}/${id}.${ext}`; row.thumb = `${ym}/${id}-t.jpg`;
         await putFile(row.path, q.file); await putFile(row.thumb, tb);
         const [saved] = await rest("photos", {method: "POST", headers: {"content-type": "application/json", Prefer: "return=representation"}, body: JSON.stringify(row)});
         p = Object.assign(saved, {src: pub(saved.path), thumb: pub(saved.thumb), cc: 0});
       } else {
-        p = Object.assign(row, {id: uid(), created_at: new Date().toISOString(), src: URL.createObjectURL(q.file), thumb: URL.createObjectURL(tb), path: q.file.name, cc: 0});
+        p = Object.assign(row, {created_at: new Date().toISOString(), src: URL.createObjectURL(q.file), thumb: URL.createObjectURL(tb), path: q.file.name, cc: 0});
       }
       photos.push(p); world.insertAdjacentHTML("beforeend", figure(p, true)); last = p; done++;
     } catch (err) {
@@ -472,7 +493,7 @@ $("upForm").addEventListener("submit", async e => {
     }
   }
   $("count").textContent = `사진 ${photos.length}장`; $("empty").hidden = true;
-  go.disabled = false; picks = []; closeUp(); $("uNote").value = "";
+  go.disabled = false; picks = []; closeUp();
   if (last) { centerOn(last); setTimeout(() => openPhoto(last.id), 300); }
 });
 
@@ -481,9 +502,9 @@ addEventListener("keydown", e => {
   const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "");
   if (!typing && (e.key === "+" || e.key === "=")) zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
   if (!typing && e.key === "-") zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
-  if (!typing && e.key === "0") { closePanel(); fit(true); }
+  if (!typing && e.key === "0") { closePop(); fit(true); }
   if (e.key !== "Escape") return;
-  if (cmMode) setCm(false); else if (!up.hidden) closeUp(); else if (!$("info").hidden) $("info").hidden = true; else if (!panel.hidden) closePanel();
+  if (!up.hidden) closeUp(); else if (!$("info").hidden) $("info").hidden = true; else if (!pop.hidden) closePop();
 });
 addEventListener("hashchange", () => { const m = location.hash.match(/^#p-([\w-]+)$/); if (m) openPhoto(m[1]); });
 addEventListener("resize", () => { if (!photos.length) fit(); });
@@ -492,9 +513,9 @@ addEventListener("resize", () => { if (!photos.length) fit(); });
 async function boot() {
   if (LIVE) {
     try {
-      const [rows, cs] = await Promise.all([rest("photos?select=*&order=created_at.asc"), rest("comments?select=photo_id")]);
-      const cc = {}; for (const c of cs) cc[c.photo_id] = (cc[c.photo_id] || 0) + 1;
-      photos = rows.map(r => Object.assign(r, {src: pub(r.path), thumb: pub(r.thumb), cc: cc[r.id] || 0}));
+      const [rows, cs] = await Promise.all([rest("photos?select=*&order=created_at.asc"), rest("comments?select=photo_id,name&order=created_at.asc")]);
+      const cc = {}, lastBy = {}; for (const c of cs) { cc[c.photo_id] = (cc[c.photo_id] || 0) + 1; lastBy[c.photo_id] = c.name; }
+      photos = rows.map(r => Object.assign(r, {src: pub(r.path), thumb: pub(r.thumb), cc: cc[r.id] || 0, last: lastBy[r.id] || ""}));
     } catch (e) { console.warn("사진을 불러오지 못했어요", e); }
   } else {
     $("demoNote").hidden = false;
@@ -503,12 +524,12 @@ async function boot() {
       const day = Date.now() - 14 * 864e5;
       for (const [i, s] of list.entries()) {
         const img = await loadImg(s.file);
-        const col = readColor(img), spot = placeFor(col, s.w, s.h);
-        photos.push({id: "demo" + i, name: s.name, title: s.title, note: "샘플 이미지예요. 실제 사진이 올라오면 이 자리를 채워요.", src: s.file, thumb: s.file, path: s.file, w: s.w, h: s.h,
+        const col = readColor(img), pw = Math.round(BASE * scaleOf("demo" + i)), spot = placeFor(col, s.w, s.h, pw);
+        photos.push({id: "demo" + i, pw, name: s.name, title: null, note: i % 3 ? s.title : null, src: s.file, thumb: s.file, path: s.file, w: s.w, h: s.h,
           color: hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l))), x: spot.x, y: spot.y, created_at: new Date(day + i * 864e5).toISOString(), cc: 0});
       }
       memComments.demo0 = [{name: "지수", body: "이 빨강 너무 좋다", created_at: new Date(day + 864e5).toISOString()}];
-      photos[0].cc = 1;
+      photos[0].cc = 1; photos[0].last = "지수";
     } catch (e) {}
   }
   render(); fit();
