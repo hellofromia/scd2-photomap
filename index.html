@@ -55,7 +55,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .cmmode .ph img{outline:1px dashed #111}
 .ph.new{animation:pop .5s ease-out}
 @keyframes pop{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
-.zoom{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:15;display:flex;gap:6px}
+.zoom{opacity:0;pointer-events:none;position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));z-index:15;display:flex;gap:6px}
 .zoom button{width:36px;height:36px;border-radius:50%;background:var(--bg);color:#111;font:500 18px/1 var(--f);box-shadow:0 0 0 1px #bbb}
 @media(max-width:640px){.zoom{bottom:calc(max(18px,env(safe-area-inset-bottom)) + 56px);flex-direction:column}}
 .hint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(30px,env(safe-area-inset-bottom)) + 44px);white-space:nowrap;z-index:15;font:500 13px/1.4 var(--f);color:var(--gd);background:var(--bg);padding:2px 4px}
@@ -66,7 +66,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 </main>
 <p class="empty" id="empty" hidden></p>
 <p class="hint" id="hint" hidden></p>
-<div class="zoom"><button id="bFit" aria-label="전체 보기">◎</button><button id="zOut" aria-label="축소">−</button><button id="zIn" aria-label="확대">+</button></div>
+<div class="zoom" aria-hidden="true"><button id="bFit" aria-label="전체 보기">◎</button><button id="zOut" aria-label="축소">−</button><button id="zIn" aria-label="확대">+</button></div>
 
 <style>
 .panel{position:fixed;z-index:30;top:0;right:0;bottom:0;width:min(440px,100%);overflow-y:auto;overscroll-behavior:contain;
@@ -118,7 +118,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 .sheet{width:min(560px,100%);background:var(--bg);color:var(--ink);border:1.5px solid #111;padding:18px 18px 20px;margin-top:6vh}
 .sheet h2{font:600 18px/25px var(--f);color:#111;margin:0 0 12px}
 .sheet p{margin:0 0 10px}
-.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:140px;border:2px dashed var(--g);color:var(--gd);text-align:center;padding:16px;cursor:pointer;font-weight:600}
+.sheet .drop{display:flex;margin:0;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:140px;border:2px dashed var(--g);color:var(--gd);text-align:center;padding:16px;cursor:pointer;font-weight:600}
 .drop.over{background:#f3f3f3}
 .drop small{font-weight:400;color:#555}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:12px 0}
@@ -137,16 +137,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,
 <div class="modal" id="up" hidden role="dialog" aria-modal="true" aria-labelledby="upH">
   <form class="sheet" id="upForm">
     <h2 id="upH">사진 올리기</h2>
-    <p>사진을 고르면 대표 색을 읽어서 지도 위 자리를 정해요. 비슷한 색 사진 옆에 놓여요.</p>
     <label class="drop" id="drop" for="file">사진을 끌어다 놓거나 눌러서 고르기<small>여러 장 가능 · 한 장 20MB까지</small></label>
     <input type="file" id="file" accept="image/*" multiple hidden>
     <div class="picks" id="picks"></div>
-    <label for="uName">이름</label>
-    <input id="uName" maxlength="30" required autocomplete="nickname" placeholder="찍은 사람">
+    <label for="uName">이름 (선택)</label>
+    <input id="uName" maxlength="30" autocomplete="nickname" placeholder="찍은 사람">
     <label for="uNote">메모 (선택)</label>
     <textarea id="uNote" maxlength="300" placeholder="언제, 어디서, 무엇을"></textarea>
     <p class="prog" id="prog" aria-live="polite"></p>
-    <div class="row"><button type="button" class="btn" id="upX">닫기</button><button type="submit" class="btn fill" id="upGo">지도에 놓기</button></div>
+    <div class="row"><button type="button" class="btn" id="upX">닫기</button><button type="submit" class="btn fill" id="upGo">업로드</button></div>
   </form>
 </div>
 
@@ -249,11 +248,11 @@ function apply() {
 function caption(p) {
   const d = p.created_at ? new Date(p.created_at) : null;
   const ds = d ? `${d.getFullYear()}.${d.getMonth() + 1}.${d.getDate()}` : "";
-  return `${esc(p.title || "제목 없음")}, ${esc(p.name)}${ds ? ", " + ds : ""}${p.cc ? ` · 댓글 ${p.cc}` : ""}`;
+  return `${esc(p.title || "제목 없음")}${p.name?.trim() ? ", " + esc(p.name) : ""}${ds ? ", " + ds : ""}${p.cc ? ` · 댓글 ${p.cc}` : ""}`;
 }
 function figure(p, fresh) {
   return `<figure class="ph${fresh ? " new" : ""}" id="f-${esc(p.id)}" data-id="${esc(p.id)}" tabindex="0" style="left:${p.x}px;top:${p.y}px">
-    <img src="${esc(p.thumb)}" alt="${esc(p.title || p.name + "의 사진")}" width="${PW}" height="${Math.round(PW * (p.h / p.w || 1))}" loading="lazy" decoding="async">
+    <img src="${esc(p.thumb)}" alt="${esc(p.title || "사진")}" width="${PW}" height="${Math.round(PW * (p.h / p.w || 1))}" loading="lazy" decoding="async">
     <figcaption>${caption(p)}</figcaption></figure>`;
 }
 function render() {
@@ -316,6 +315,7 @@ const end = e => {
     last = null;
   } else { const [a] = [...pts.values()]; last = {x: a.x, y: a.y}; }
 };
+stage.addEventListener("dblclick", e => { if (!e.target.closest(".ph")) { closePanel(); fit(true); } });
 stage.addEventListener("pointerup", end); stage.addEventListener("pointercancel", end);
 stage.addEventListener("wheel", e => {
   e.preventDefault();
@@ -345,11 +345,11 @@ async function openPhoto(id) {
   const c = p.color || "#eeeeee";
   panel.style.setProperty("--pc", c);
   panel.style.setProperty("--pt", lum(c) > .55 ? "#111" : "#fff");
-  $("pImg").src = p.src; $("pImg").alt = p.title || p.name + "의 사진";
+  $("pImg").src = p.src; $("pImg").alt = p.title || "사진";
   $("pImg").width = p.w || 800; $("pImg").height = p.h || 800;
   $("pTitle").textContent = p.title || "제목 없음";
   const d = p.created_at ? new Date(p.created_at) : null;
-  $("pBy").textContent = `${p.name}${d ? ` · ${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일` : ""}`;
+  $("pBy").textContent = `${(p.name || "").trim()}${d ? `${(p.name || "").trim() ? " · " : ""}${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일` : ""}`;
   $("pNote").textContent = p.note || ""; $("pNote").hidden = !p.note;
   $("cMsg").textContent = "";
   $("cName").value = store.get("pm-name") || "";
@@ -369,7 +369,7 @@ $("pDown").onclick = async () => {
   const p = photos.find(q => q.id === openId); if (!p) return;
   const btn = $("pDown"); btn.textContent = "받는 중...";
   const ext = (p.path || p.src).split("?")[0].split(".").pop().slice(0, 5) || "jpg";
-  const fname = `${p.name}_${p.title || "사진"}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
+  const fname = `${[(p.name || "").trim(), p.title || "사진"].filter(Boolean).join("_")}.${ext}`.replace(/[\\/:*?"<>|]/g, "");
   try {
     const blob = await (await fetch(p.src)).blob();
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = fname;
@@ -443,8 +443,7 @@ $("upForm").addEventListener("submit", async e => {
   e.preventDefault();
   const name = $("uName").value.trim(), note = $("uNote").value.trim();
   if (!picks.length) { $("prog").textContent = "사진을 먼저 골라 주세요."; return; }
-  if (!name) return;
-  store.set("pm-name", name);
+  if (name) store.set("pm-name", name);
   const go = $("upGo"); go.disabled = true;
   let done = 0, last = null;
   for (const q of picks) {
@@ -455,7 +454,7 @@ $("upForm").addEventListener("submit", async e => {
       const spot = placeFor(col, w, h);
       const color = hslHex(col.h, Math.max(.12, Math.min(.9, col.s)), Math.max(.25, Math.min(.82, col.l)));
       const tb = await thumbOf(img);
-      const row = {name, title: q.title.trim() || null, note: note || null, w, h, color, x: spot.x, y: spot.y};
+      const row = {name: name || " ", title: q.title.trim() || null, note: note || null, w, h, color, x: spot.x, y: spot.y};
       let p;
       if (LIVE) {
         const id = uid(), ym = new Date().toISOString().slice(0, 7);
@@ -479,6 +478,10 @@ $("upForm").addEventListener("submit", async e => {
 
 /* ---------- 키보드, 주소 ---------- */
 addEventListener("keydown", e => {
+  const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName || "");
+  if (!typing && (e.key === "+" || e.key === "=")) zoomAt(innerWidth / 2, innerHeight / 2, 1.3);
+  if (!typing && e.key === "-") zoomAt(innerWidth / 2, innerHeight / 2, 1 / 1.3);
+  if (!typing && e.key === "0") { closePanel(); fit(true); }
   if (e.key !== "Escape") return;
   if (cmMode) setCm(false); else if (!up.hidden) closeUp(); else if (!$("info").hidden) $("info").hidden = true; else if (!panel.hidden) closePanel();
 });
