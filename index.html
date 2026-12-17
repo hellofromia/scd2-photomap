@@ -229,7 +229,7 @@ function rng(seed) {                         // id로 정해지는 난수 (누�
 }
 function longOf(p) {                         // 긴 변 80~440px, 중간(260 안팎)이 제일 많고 양 끝은 드물게
   const r = rng("s" + p.id), u = (r() + r()) / 2;
-  return Math.round(80 + 360 * u);
+  return Math.round((80 + 360 * u) * (isVid(p) ? 1.15 : 1));   // 영상은 살짝 크게
 }
 const pwOf = p => p.pw || (p.pw = (p.w || 1) >= (p.h || 1) ? longOf(p) : Math.round(longOf(p) * (p.w / p.h || 1)));
 const imgH = p => Math.round(pwOf(p) * (p.h / p.w || 1));
