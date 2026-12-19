@@ -338,7 +338,11 @@ function centerOn(p) {
 
 /* 끌기·확대 */
 const pts = new Map(); let moved = 0, last = null, pinch = null;
+/* 클릭할 때 브라우저가 지도 화면 자체를 스크롤해 버리지 않게 (사진에 포커스가 가며 화면이 밀리는 현상 방지) */
+for (const el of [stage, document.documentElement, document.body]) el.addEventListener("scroll", () => { el.scrollTop = 0; el.scrollLeft = 0; });
+addEventListener("scroll", () => { if (scrollX || scrollY) scrollTo(0, 0); });
 stage.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button === 0 && !e.target.closest("input,textarea,button,a")) e.preventDefault();
   stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, {x: e.clientX, y: e.clientY});
   if (pts.size === 1) { moved = 0; last = {x: e.clientX, y: e.clientY}; stage.classList.add("drag"); }
   if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a.x - b.x, a.y - b.y)}; }
